@@ -10,7 +10,8 @@ import * as THREE from 'three'
 // botões que ganham a lente: os marcadores do globo ficam de fora (mexem a cada quadro)
 // e os botões dentro de painéis/menu também (o fundo deles já é o vidro do painel).
 // superfícies grandes (ex.: barra do menu) entram com data-liquid-lens="edge":
-// distorcem só numa faixa fina da borda e não ondulam, pro texto ficar legível
+// distorcem só numa faixa fina da borda e não ondulam, pro texto ficar legível.
+// data-liquid-lens="full" força a lente completa (igual ao botão do menu), ex.: barra de pesquisa
 const LENS_SELECTOR = '.liquid:not([data-region]), [data-liquid-lens]'
 const MAX_LENSES = 8
 // a posição dos botões é relida a cada N quadros (ler layout todo quadro custa caro)

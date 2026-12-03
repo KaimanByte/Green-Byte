@@ -135,7 +135,8 @@ export function SearchBar({ regions, onSelect }: Props) {
         </ul>
       )}
 
-      <div className={`liquid liquid--static ${styles.field}`} data-liquid-lens="edge">
+      {/* mesma lente do botão do menu (borda que puxa o fundo + ondulação), não só a faixa fina */}
+      <div className={`liquid liquid--static ${styles.field}`} data-liquid-lens="full">
         <span className="liquid__ring" aria-hidden="true" />
         <Search size={16} strokeWidth={1.75} aria-hidden="true" className={styles.icon} />
         <input
