@@ -31,7 +31,7 @@ const quadFragment = /* glsl */ `
 `
 
 // raio máximo do desfoque (leve: os planetas continuam reconhecíveis)
-const MAX_BLUR_SCALE = 0.5
+const MAX_BLUR_SCALE = 0.4
 
 // quanto desfocar pela distância da câmera: de longe nítido, no globo desfocado
 const blurAmount = (cameraDistance: number) => 1 - THREE.MathUtils.smoothstep(cameraDistance, 6.5, 16)
@@ -41,11 +41,11 @@ const blurAmount = (cameraDistance: number) => 1 - THREE.MathUtils.smoothstep(ca
 // só a Terra é redesenhada, o fundo é reaproveitado até a câmera mexer
 class BackgroundPipeline {
   readonly scene = new THREE.Scene()
-  // nítido em resolução cheia (quando aparece sem desfoque) e em meia resolução (só vira entrada do blur)
+  // fundo nítido em resolução cheia com antisserrilhado (MSAA); é a entrada do blur também.
+  // meia resolução deixava os planetas serrilhados com desfoque leve; o PerformanceMonitor já baixa o dpr em PC fraco
   private sharp = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
-  private sharpSmall = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
   private blurred = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
-  private blurPass = new KawaseBlurPass({ kernelSize: KernelSize.LARGE, resolutionScale: 0.5 })
+  private blurPass = new KawaseBlurPass({ kernelSize: KernelSize.MEDIUM, resolutionScale: 1 })
   private quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private quadScene = new THREE.Scene()
   private material = new THREE.ShaderMaterial({
@@ -71,7 +71,6 @@ class BackgroundPipeline {
 
   setSize(width: number, height: number) {
     this.sharp.setSize(width, height)
-    this.sharpSmall.setSize(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
     this.blurred.setSize(width, height)
     this.blurPass.setSize(width, height)
     this.cacheValid = false
@@ -84,7 +83,7 @@ class BackgroundPipeline {
     gl.compile(this.scene, camera)
     gl.compile(mainScene, camera)
     gl.compile(this.quadScene, this.quadCamera)
-    this.blurPass.render(gl, this.sharpSmall, this.blurred)
+    this.blurPass.render(gl, this.sharp, this.blurred)
   }
 
   // fundo já desfocado por completo e câmera no mesmo lugar: dá pra reaproveitar o quadro
@@ -104,8 +103,7 @@ class BackgroundPipeline {
     const mix = THREE.MathUtils.smoothstep(amount, 0, 0.2)
 
     if (!this.canReuse(camera, amount)) {
-      // com o desfoque cobrindo tudo, o fundo pode ser desenhado em meia resolução (bem mais leve)
-      const source = mix >= 1 ? this.sharpSmall : this.sharp
+      const source = this.sharp
       gl.setRenderTarget(source)
       gl.clear()
       gl.render(this.scene, camera)
@@ -132,7 +130,6 @@ class BackgroundPipeline {
 
   dispose() {
     this.sharp.dispose()
-    this.sharpSmall.dispose()
     this.blurred.dispose()
     this.blurPass.dispose()
     this.material.dispose()
